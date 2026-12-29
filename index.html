@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Report a city problem</title>
+<style>
+  :root { color-scheme: light; --bg:#eef1f0; --ink:#17252a; --box:#fff; --accent:#ffcc33; }
+  @media (prefers-color-scheme: dark) { :root { color-scheme: dark; --bg:#17252a; --ink:#eef1f0; --box:#22353c; } }
+  body { font-family: system-ui, sans-serif; background: var(--bg); color: var(--ink); max-width: 28rem; margin: auto; padding: 1rem; }
+  h1 { border-bottom: .4rem solid var(--accent); padding-bottom: .5rem; }
+  label { display: block; margin-top: 1rem; font-weight: 600; }
+  input, select, textarea, button { font: inherit; width: 100%; box-sizing: border-box; padding: .7rem; margin-top: .3rem; background: var(--box); color: var(--ink); border: 1px solid #789; border-radius: .3rem; }
+  button { margin-top: 1rem; cursor: pointer; }
+  button[type=submit] { background: var(--accent); color: #17252a; font-weight: 700; }
+</style>
+</head>
+<body>
+<h1>Report a city problem</h1>
+<form id="form">
+  <label>Photo <input type="file" id="photo" accept="image/*" required></label>
+  <label>Problem type
+    <select id="type"><option>Pothole</option><option>Garbage</option><option>Broken streetlight</option></select>
+  </label>
+  <label>Details <textarea id="details" rows="3"></textarea></label>
+  <button type="button" id="locate">Add my location</button>
+  <p id="where" role="status">Location not added yet.</p>
+  <button type="submit">Send report</button>
+</form>
+<p id="message" role="status"></p>
+<ul id="list"></ul>
+
+<script>
+  const $ = id => document.getElementById(id);
+  const reports = [];   // later: save these in Firebase or Supabase
+  let location_ = null;
+
+  $("locate").onclick = () => {
+    $("where").textContent = "Finding your location…";
+    if (!navigator.geolocation) return $("where").textContent = "This browser cannot share location.";
+    navigator.geolocation.getCurrentPosition(
+      p => {
+        location_ = { lat: p.coords.latitude, lng: p.coords.longitude };
+        $("where").textContent = `Location added: ${location_.lat.toFixed(5)}, ${location_.lng.toFixed(5)}`;
+      },
+      () => $("where").textContent = "Could not get location. Allow location access and try again."
+    );
+  };
+
+  $("form").onsubmit = e => {
+    e.preventDefault();
+    if (!location_) return $("message").textContent = "Add your location before sending.";
+    const report = { type: $("type").value, details: $("details").value, photo: $("photo").files[0], location: location_, status: "Reported" };
+    reports.push(report);
+    const item = document.createElement("li");
+    item.textContent = `${report.type}: ${report.status}. ${report.details}`;
+    $("list").append(item);
+    $("message").textContent = "Report sent.";
+    e.target.reset();
+    location_ = null;
+    $("where").textContent = "Location not added yet.";
+  };
+</script>
+</body>
+</html>
